@@ -1,0 +1,55 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Dataset
+data/**/*
+!data/**/
+!data/**/.gitkeep
+data_smoke/
+data_legacy_smoke/
+
+# Smoke test artifacts
+models_smoke/
+reports_smoke/
+
+# Model artifacts
+*.joblib
+*.pkl
+*.pt
+*.pth
+*.safetensors
+
+# Experiment tracking
+mlruns/
+mlartifacts/
+
+# Logs
+*.log
+
+# Internal project planning
+RENCANA_7_HARI.md
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Generated evaluation data
+reports/test_predictions.csv
