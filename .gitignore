@@ -53,3 +53,9 @@ Thumbs.db
 
 # Generated evaluation data
 reports/test_predictions.csv
+
+# Local CatBoost training artifacts
+catboost_info/
+
+# Local Conda environment backup
+a6_local_before_sentiment_project.yml
