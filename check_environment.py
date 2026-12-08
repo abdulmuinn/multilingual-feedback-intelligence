@@ -1,33 +1,34 @@
-#!/usr/bin/env python3
-"""
-Environment verification for the Multilingual Sentiment Analysis project.
-
-Run:
-    python check_environment.py
-
-The script checks imports, reports versions, tests a small scikit-learn
-pipeline, checks whether Hugging Face Transformers can load its local
-configuration classes, and reports available PyTorch hardware backends.
-
-It does NOT download pretrained models or datasets.
-"""
-
+"""Check the selected project environment without downloading data or models."""
 from __future__ import annotations
 
+import argparse
 import importlib
 import importlib.metadata
 import platform
 import sys
-import traceback
 
-
-# Required packages expected from requirements.txt.
-REQUIRED = {
+CORE = {
     "numpy": "numpy",
     "pandas": "pandas",
     "scipy": "scipy",
     "sklearn": "scikit-learn",
     "joblib": "joblib",
+    "fastapi": "fastapi",
+    "uvicorn": "uvicorn",
+    "pydantic": "pydantic",
+    "streamlit": "streamlit",
+    "plotly": "plotly",
+    "requests": "requests",
+    "pytest": "pytest",
+    "httpx": "httpx",
+}
+EDA = {
+    "matplotlib": "matplotlib",
+    "seaborn": "seaborn",
+    "jupyterlab": "jupyterlab",
+    "ipykernel": "ipykernel",
+}
+TRANSFORMER = {
     "torch": "torch",
     "transformers": "transformers",
     "datasets": "datasets",
@@ -36,21 +37,33 @@ REQUIRED = {
     "sentencepiece": "sentencepiece",
     "safetensors": "safetensors",
     "google.protobuf": "protobuf",
-    "matplotlib": "matplotlib",
-    "seaborn": "seaborn",
-    "jupyterlab": "jupyterlab",
-    "ipykernel": "ipykernel",
     "tqdm": "tqdm",
-    "streamlit": "streamlit",
     "ftfy": "ftfy",
 }
-
-# These are optional extensions and are not required for the basic setup.
-OPTIONAL = {
+BOOSTING = {
     "xgboost": "xgboost",
     "lightgbm": "lightgbm",
     "catboost": "catboost",
 }
+PROFILE_REQUIREMENTS = {
+    "core": ("requirements.txt",),
+    "eda": ("requirements-eda.txt",),
+    "transformer": ("requirements-transformers.txt",),
+    "boosting": ("requirements-optional.txt",),
+    "all": ("requirements-transformers.txt", "requirements-optional.txt"),
+}
+
+
+def selected_packages(profile: str) -> dict[str, str]:
+    packages = dict(CORE)
+    if profile != "core":
+        packages.update(EDA)
+    if profile in ("transformer", "all"):
+        packages.update(TRANSFORMER)
+    if profile in ("boosting", "all"):
+        packages.update(BOOSTING)
+    return packages
+
 
 def package_version(distribution_name: str) -> str:
     try:
@@ -58,43 +71,21 @@ def package_version(distribution_name: str) -> str:
     except importlib.metadata.PackageNotFoundError:
         return "version metadata not found"
 
-def check_import(module_name: str, distribution_name: str, optional: bool = False):
+def check_import(module_name: str, distribution_name: str):
     try:
         importlib.import_module(module_name)
         version = package_version(distribution_name)
-        status = "OPTIONAL OK" if optional else "OK"
+        status = "OK"
         print(f"[{status:11}] {distribution_name:16} {version}")
         return True
     except Exception as exc:
-        status = "OPTIONAL MISSING/ERROR" if optional else "FAILED"
+        status = "FAILED"
         print(f"[{status:22}] {distribution_name:16} {type(exc).__name__}: {exc}")
         return False
 
-def main() -> int:
-    print("=" * 76)
-    print("MULTILINGUAL SENTIMENT ANALYSIS — PYTHON ENVIRONMENT CHECK")
-    print("=" * 76)
-    print(f"Python      : {sys.version.split()[0]}")
-    print(f"Executable  : {sys.executable}")
-    print(f"Platform    : {platform.platform()}")
-    print(f"Architecture: {platform.machine()}")
-    print("-" * 76)
 
+def check_core_functions() -> list[str]:
     failed_required = []
-    for module, dist in REQUIRED.items():
-        if not check_import(module, dist):
-            failed_required.append(dist)
-
-    print("-" * 76)
-    print("OPTIONAL TRACK A BOOSTING LIBRARIES")
-    optional_missing = []
-    for module, dist in OPTIONAL.items():
-        if not check_import(module, dist, optional=True):
-            optional_missing.append(dist)
-
-    print("-" * 76)
-    print("FUNCTIONAL CHECKS")
-
     # Test a tiny Traditional ML pipeline.
     try:
         from sklearn.feature_extraction.text import TfidfVectorizer
@@ -109,7 +100,7 @@ def main() -> int:
             "pelayanan memuaskan",
             "koneksi sangat lambat",
         ]
-        y = ["Positive", "Negative", "Neutral", "Negative", "Positive", "Negative"]
+        y = ["positive", "negative", "neutral", "negative", "positive", "negative"]
         model = make_pipeline(
             TfidfVectorizer(ngram_range=(1, 2)),
             LogisticRegression(max_iter=500, random_state=42),
@@ -120,7 +111,11 @@ def main() -> int:
     except Exception as exc:
         print(f"[FAILED] scikit-learn functional test: {type(exc).__name__}: {exc}")
         failed_required.append("scikit-learn functional test")
+    return failed_required
 
+
+def check_transformer_functions() -> list[str]:
+    failed_required = []
     # Test PyTorch and report accelerator availability.
     try:
         import torch
@@ -144,33 +139,50 @@ def main() -> int:
     except Exception as exc:
         print(f"[FAILED] Transformers functional import: {type(exc).__name__}: {exc}")
         failed_required.append("Transformers functional import")
+    return failed_required
 
-    # Test Streamlit import without launching a server.
-    try:
-        import streamlit
-        print(f"[OK] Streamlit import; version={streamlit.__version__}")
-    except Exception as exc:
-        print(f"[FAILED] Streamlit import: {type(exc).__name__}: {exc}")
-        failed_required.append("Streamlit functional import")
 
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=PROFILE_REQUIREMENTS, default="core",
+                        help="core (default), eda, transformer, boosting, or all")
+    args = parser.parse_args(argv)
+    profile = args.profile
+    print("=" * 76)
+    print("MULTILINGUAL SENTIMENT ANALYSIS — PYTHON ENVIRONMENT CHECK")
+    print(f"Profile     : {profile}")
+    print(f"Python      : {sys.version.split()[0]}")
+    print(f"Executable  : {sys.executable}")
+    print(f"Platform    : {platform.platform()}")
+    print(f"Architecture: {platform.machine()}")
     print("-" * 76)
-    if failed_required:
-        print("RESULT: NOT READY — one or more required packages/checks failed.")
-        print("Review the FAILED entries above, then install/reinstall the dependencies.")
-        print("Suggested command: python -m pip install -r requirements.txt")
-        if optional_missing:
-            print("Optional packages not installed:", ", ".join(optional_missing))
-        return 1
 
-    print("RESULT: CORE ENVIRONMENT READY.")
-    print("The basic imports and smoke tests passed.")
-    if optional_missing:
-        print("Optional libraries not installed:", ", ".join(optional_missing))
-        print("Install them only if needed: python -m pip install -r requirements-optional.txt")
+    failed = [dist for module, dist in selected_packages(profile).items()
+              if not check_import(module, dist)]
+    print("-" * 76)
+    print("FUNCTIONAL CHECKS")
+    failed.extend(check_core_functions())
+    if profile in ("transformer", "all"):
+        failed.extend(check_transformer_functions())
     else:
-        print("All optional boosting libraries are available too.")
-    print("\nNote: this check does not download pretrained models or validate model fine-tuning.")
+        print("[SKIPPED] PyTorch and Transformers (not selected)")
+    if profile not in ("boosting", "all"):
+        print("[SKIPPED] Boosting libraries (not selected)")
+    else:
+        print("Boosting imports checked; run Preflight_Boosting_Libraries.ipynb for functional tests.")
+
+    if failed:
+        print(f"RESULT: NOT READY — {profile} profile")
+        print("Failed checks:", ", ".join(failed))
+        for requirements in PROFILE_REQUIREMENTS[profile]:
+            print(f"Suggested command: python -m pip install -r {requirements}")
+        if profile in ("transformer", "all"):
+            print("For GPU support, install PyTorch for your OS and CUDA first: https://pytorch.org/get-started/locally/")
+        return 1
+    print(f"RESULT: {profile.upper()} ENVIRONMENT READY.")
+    print("Import checks and selected smoke tests passed; no NusaX/model fine-tuning evaluated.")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

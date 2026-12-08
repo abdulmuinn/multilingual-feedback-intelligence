@@ -25,6 +25,7 @@ data/**/*
 !data/**/.gitkeep
 data_smoke/
 data_legacy_smoke/
+data.zip
 
 # Smoke test artifacts
 models_smoke/
