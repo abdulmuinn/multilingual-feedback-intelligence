@@ -1,0 +1,12 @@
+# Transformer experiments; install OS/CUDA-specific torch first if using GPU.
+-r requirements-eda.txt
+torch>=2.2,<3
+transformers>=4.40,<6
+datasets>=2.18,<5
+accelerate>=0.28,<2
+evaluate>=0.4,<1
+sentencepiece>=0.2,<1
+safetensors>=0.4,<1
+protobuf>=4.25,<8
+tqdm>=4.66,<5
+ftfy>=6.1,<7

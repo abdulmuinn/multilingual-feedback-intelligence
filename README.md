@@ -17,8 +17,38 @@ pinned: false
 ```bat
 conda create -n fsb-feedback python=3.11 -y
 conda activate fsb-feedback
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python check_environment.py --profile core
 ```
+
+### Pilih environment sesuai kebutuhan
+
+Jalankan perintah di environment Conda yang aktif. Profil default adalah `core`;
+library yang tidak dipilih tidak menyebabkan pemeriksaan gagal.
+
+| Profil | Instalasi | Pemeriksaan |
+| --- | --- | --- |
+| Core (baseline, API, dashboard) | `python -m pip install -r requirements.txt` | `python check_environment.py` |
+| EDA & notebook | `python -m pip install -r requirements-eda.txt` | `python check_environment.py --profile eda` |
+| Transformer (termasuk EDA) | `python -m pip install -r requirements-transformers.txt` | `python check_environment.py --profile transformer` |
+| Boosting (termasuk EDA) | `python -m pip install -r requirements-optional.txt` | `python check_environment.py --profile boosting` |
+
+Untuk GPU NVIDIA, instal build PyTorch yang sesuai OS dan CUDA terlebih dahulu
+mengikuti [panduan resmi PyTorch](https://pytorch.org/get-started/locally/), lalu
+instal requirements Transformer. `CUDA available: False` berarti GPU CUDA tidak
+tersedia dalam environment saat itu; CPU tetap dapat lolos preflight.
+Instal kedua requirements Transformer dan optional sebelum menjalankan
+`python check_environment.py --profile all`.
+
+Untuk notebook VS Code, daftarkan kernel:
+```bat
+python -m ipykernel install --user --name fsb-feedback --display-name "Python (FSB Feedback)"
+```
+Pilih kernel tersebut pada notebook. Notebook
+`Preflight_Boosting_Libraries.ipynb` menguji XGBoost, LightGBM, dan CatBoost
+pada data sintetis, bukan mengukur sentimen NusaX. Hasilnya tidak boleh
+dipakai sebagai metrik ilmiah. Versi dependency yang terinstal dapat dicatat
+dengan `python -m pip freeze` untuk reproduksibilitas.
 
 ## 2. Dataset RESMI NusaX-Senti
 
