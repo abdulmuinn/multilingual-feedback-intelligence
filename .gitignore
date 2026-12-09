@@ -59,3 +59,12 @@ catboost_info/
 
 # Local Conda environment backup
 a6_local_before_sentiment_project.yml
+
+# macOS
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Trained model artifacts
+*.joblib
