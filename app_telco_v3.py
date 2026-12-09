@@ -98,7 +98,8 @@ div.stButton > button[kind="primary"],div.stFormSubmitButton > button[kind="prim
 @st.cache_resource(show_spinner="Menyiapkan model Linear SVM...")
 def load_svm(lang: str):
     import joblib
-    filename = ROOT / "results" / "svm" / f"model_{lang}_{SVM_VARIANT[lang]}.joblib"
+    # filename = ROOT / "results" / "svm" / f"model_{lang}_{SVM_VARIANT[lang]}.joblib"
+    filename = ROOT / "deploy_models" / "svm" / f"model_{lang}_{SVM_VARIANT[lang]}.joblib"
     if not filename.exists():
         raise FileNotFoundError(f"Model tidak ditemukan: {filename.name}. Jalankan training SVM terlebih dahulu.")
     return joblib.load(filename)
